@@ -25,6 +25,11 @@
       </nav>
     </header>
     <main id="inhalt" class="shell" tabindex="-1">
+      <aside class="welcome" aria-labelledby="welcome-title">
+        <p id="welcome-title" data-en="Welcome to Notenlernen!">Willkommen beim Notentraining!</p>
+        <p id="community-count" role="status" hidden></p>
+        <p data-en="Have fun practicing!">Viel Spaß beim Üben!</p>
+      </aside>
       <section aria-labelledby="bereich">
         <h1 id="bereich" tabindex="-1" data-en="Note names">Notennamen</h1>
         <p id="beschreibung" data-en="Which note do you see?">Welche Note siehst du?</p>
@@ -165,8 +170,6 @@
       </section>
       <div class="offline">
         <p id="offline-status" role="status"></p>
-        <button id="check-update" type="button" hidden data-en="Check for updates">Nach Updates suchen</button>
-        <button id="apply-update" type="button" hidden data-en="Apply update">Update anwenden</button>
       </div>
       <div class="settings">
         <label for="theme" data-en="Appearance">Darstellung</label>

@@ -122,12 +122,13 @@ export async function recordAttempt(database: IDBDatabase, attempt: Attempt): Pr
 }
 
 export async function recordRound(
-  database: IDBDatabase, round: Omit<RoundRecord, 'totals'>, expectedCount: number,
+  database: IDBDatabase, round: Omit<RoundRecord, 'totals'>, expectedCount: number, shareRound = false,
 ): Promise<boolean> {
-  return transaction(database, ['attempts', 'roundSummaries'], 'readwrite', async (tx) => {
+  return transaction(database, shareRound ? ['attempts', 'roundSummaries', 'publicRoundQueue'] : ['attempts', 'roundSummaries'], 'readwrite', async (tx) => {
     const attempts: Attempt[] = await idb(tx.objectStore('attempts').index('byRound').getAll(round.id));
     if (attempts.length !== expectedCount) return false;
     await idb(tx.objectStore('roundSummaries').put({ ...round, totals: summarizeAttempts(attempts) }));
+    if (shareRound) await idb(tx.objectStore('publicRoundQueue').put(true, round.id));
     return true;
   });
 }

@@ -31,6 +31,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+        env:
+          VITE_ROUND_COUNTER_URL: ${{ vars.ROUND_COUNTER_URL }}
       - run: npx playwright install --with-deps --only-shell chromium firefox webkit
       - name: Virtuellen Audioausgang für Browsertests starten
         run: |
@@ -45,6 +47,8 @@ jobs:
           pactl list short sinks
           printf 'PULSE_SERVER=%s\n' "$PULSE_SERVER" >> "$GITHUB_ENV"
       - run: npm run test:e2e
+        env:
+          VITE_ROUND_COUNTER_URL: ${{ vars.ROUND_COUNTER_URL }}
       - id: pages-version
         if: github.event_name == 'push'
         run: |

@@ -148,3 +148,26 @@ button:disabled { opacity: .72; }
   .answers button[data-correct="true"] { border: 2px solid Highlight; }
   #notation { forced-color-adjust: none; }
 }
+
+.welcome {
+  margin-bottom: 1rem;
+  padding: .8rem 1.1rem;
+  background: var(--soft);
+  border: 1px solid var(--frame);
+  border-radius: 1rem;
+}
+.welcome p { margin: 0; }
+#welcome-title { font-weight: 750; }
+nav a, button { border-radius: .8rem; }
+nav a { text-decoration: none; }
+nav a[aria-current="page"] { box-shadow: inset 0 -3px 0 rgb(0 0 0 / 18%); }
+.primary { box-shadow: 0 3px 0 rgb(0 0 0 / 22%); }
+.answers button { background: var(--soft); }
+.answers button[data-correct="true"] { background: var(--accent); }
+@media (hover: hover) {
+  nav a:not([aria-current="page"]):hover, button:not(.primary):enabled:hover { background: var(--soft); text-decoration: underline; }
+  .primary:enabled:hover { filter: brightness(1.12); }
+}
+@media (forced-colors: active) {
+  .primary, nav a[aria-current="page"] { border: 2px solid Highlight; }
+}

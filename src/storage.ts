@@ -1,7 +1,7 @@
 import { accumulateProfile, isProfileEvidence, type AdaptiveProfile } from './adaptive.ts';
 
 export const DATABASE_NAME = 'notenlernen';
-export const DATABASE_VERSION = 3;
+export const DATABASE_VERSION = 4;
 
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -33,6 +33,7 @@ export function openDatabase(): Promise<IDBDatabase> {
           request.transaction!.objectStore(name).createIndex('byMode', 'mode');
         }
       }
+      if (event.oldVersion < 4) request.result.createObjectStore('publicRoundQueue');
       if (event.oldVersion > 0 && event.oldVersion < 3) {
         const upgrade = request.transaction!;
         const profiles = upgrade.objectStore('adaptiveProfiles');

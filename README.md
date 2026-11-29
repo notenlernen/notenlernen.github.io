@@ -6,7 +6,7 @@ Zieladresse [notenlernen.github.io](https://notenlernen.github.io/)
 
 ## Status
 
-Version 1.1.0 enthält Notennamen-, visuelles Intervall- und Gehörtraining mit lokaler Statistik und optionaler adaptiver Aufgabenauswahl. Die beiden Leseübungen nutzen 30 Tonarten sowie Violin- und Bassschlüssel. Das Gehörtraining spielt wiederholbare Klavieraufnahmen von der Prime bis zur Oktave ab. Alle drei Modi bieten vier Antwortoptionen, ein optionales Zeitlimit und eine Rundenauswertung. Die Statistik bietet Session, Kalendertag, Langzeitverlauf, getrennte Resets und ein lokales JSON-Backup. Die Oberfläche ist auf Deutsch und Englisch verfügbar. Eine Standardrunde startet direkt mit fünf Aufgaben ohne Zeitlimit. Unter **Übung einstellen** lässt sich auch das selbst bestimmte Weitergehen nach jeder Antwort einschalten.
+Version 1.2.0 enthält Notennamen-, visuelles Intervall- und Gehörtraining mit lokaler Statistik und optionaler adaptiver Aufgabenauswahl. Die beiden Leseübungen nutzen 30 Tonarten sowie Violin- und Bassschlüssel. Das Gehörtraining spielt wiederholbare Klavieraufnahmen von der Prime bis zur Oktave ab. Alle drei Modi bieten vier Antwortoptionen, ein optionales Zeitlimit und eine Rundenauswertung. Die Statistik bietet Session, Kalendertag, Langzeitverlauf, getrennte Resets und ein lokales JSON-Backup. Die Oberfläche ist auf Deutsch und Englisch verfügbar. Eine Standardrunde startet direkt mit fünf Aufgaben ohne Zeitlimit. Unter **Übung einstellen** lässt sich auch das selbst bestimmte Weitergehen nach jeder Antwort einschalten.
 
 ## Lokal entwickeln
 
@@ -41,7 +41,7 @@ Fehlende Linux-Systembibliotheken lassen sich mit `npx playwright install --with
 
 In GitHub unter **Settings → Pages → Build and deployment → Source** für die erste M0-Veröffentlichung **GitHub Actions** auswählen. Der Workflow prüft Pull Requests gegen `main`. Bei einem erfolgreichen Push-Check auf `main` übernimmt die Pages-Veröffentlichung genau das getestete Artefakt. Vite, Manifest und Service Worker verwenden den Root-Pfad der Organisationsdomain.
 
-Die Shell ist nach dem ersten vollständigen Download auf demselben Ursprung und im selben Browserprofil offline verfügbar. Die Statusanzeige meldet, wann der Service Worker die Seite kontrolliert. Für ein Update online **Nach Updates suchen** und anschließend **Update anwenden** wählen. Die Einstellung zur Darstellung bleibt erhalten.
+Die App prüft und installiert Updates automatisch. Laufende Runden und ihre Speicherung haben Vorrang.
 
 Die Installation hängt von Browser und Betriebssystem ab. Chromium-basierte Browser können eine Installationsoption anbieten. Auf iOS erfolgt die Installation über Safaris Teilen-Menü und **Zum Home-Bildschirm**. Firefox-Desktop wurde für die Website und Offline-Funktion vorgesehen. Einschränkungen wie privates Surfen, Speicherbereinigung und Browserprofile können Installation, Cache und lokale Einstellungen beeinflussen. Das Löschen der Websitedaten entfernt gegebenenfalls lokale Daten. Zwischen Geräten findet keine Synchronisierung statt.
 
@@ -63,3 +63,5 @@ Die Installation hängt von Browser und Betriebssystem ab. Chromium-basierte Bro
 - [Datenschutz und Lizenzen](https://notenlernen.github.io/datenschutz.html)
 - [Entwicklungsregeln](AGENTS.md)
 - [Changelog](CHANGELOG.md)
+
+Der optionale öffentliche Rundenzähler benötigt eine separate API. [Rundenzähler einrichten](docs/ROUND-COUNTER.md)

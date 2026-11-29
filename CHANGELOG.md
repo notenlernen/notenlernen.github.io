@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.2.0
+
+- Überarbeitete Schaltflächen und kurzer Willkommenstext.
+- Automatische Updates außerhalb aktiver Runden. GitHub Pages liefert ausschließlich den aktuellen App-Build aus.
+- Optionaler öffentlicher Rundenzähler mit separater API und lokalem Nachsenden abgeschlossener Offline-Runden.
+
 ## 1.1.0
 
 - Schnellstart mit fünf Aufgaben ohne Zeitlimit. Weitere Rundeneinstellungen sind aufklappbar.

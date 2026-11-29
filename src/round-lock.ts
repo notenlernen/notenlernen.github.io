@@ -22,3 +22,8 @@ export function beforeUpdate(activate: () => Promise<void>): Promise<boolean> {
     return true;
   });
 }
+
+export function queueUpdate(activate: () => Promise<void>): Promise<void> {
+  if (!navigator.locks) return activate();
+  return navigator.locks.request(roundLock, activate);
+}

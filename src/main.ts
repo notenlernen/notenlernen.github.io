@@ -68,8 +68,4 @@ theme.addEventListener('change', async () => {
   }
 });
 
-void setupPwa(
-  document.querySelector<HTMLElement>('#offline-status')!,
-  document.querySelector<HTMLButtonElement>('#check-update')!,
-  document.querySelector<HTMLButtonElement>('#apply-update')!,
-);
+setupPwa(document.querySelector<HTMLElement>('#offline-status')!);
