@@ -75,6 +75,7 @@ export function setupPwa(status: HTMLElement): void {
       const latest = await latestWorker();
       if (latest === workers.controller?.scriptURL) return;
       const registration = await workers.getRegistration();
+      if (registration?.active?.scriptURL === latest) return;
       if (!registration?.active) {
         await install(latest);
         return;
