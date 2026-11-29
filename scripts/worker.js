@@ -21,9 +21,11 @@ self.addEventListener('install', (event) => {
       await caches.delete(cacheName);
       throw error;
     }
-    // Updates werden erst nach Zustimmung registriert.
-    await self.skipWaiting();
   })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'activate-release') event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {

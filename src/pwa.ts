@@ -1,124 +1,103 @@
 import { t } from './language';
-import { beforeUpdate } from './round-lock';
+import { queueUpdate } from './round-lock';
+
+const checkInterval = 60000;
 
 async function latestWorker(): Promise<string> {
   const response = await fetch(`/version.json?check=${Date.now()}`, { cache: 'no-store' });
-  if (!response.ok) throw new Error('Die aktuelle Version ist nicht abrufbar.');
+  if (!response.ok) throw new Error('Version unavailable.');
   const { version } = await response.json();
-  if (typeof version !== 'string' || !/^[a-f0-9]{64}$/.test(version)) {
-    throw new Error('Ungültige Versionskennung.');
-  }
+  if (typeof version !== 'string' || !/^[a-f0-9]{64}$/.test(version)) throw new Error('Invalid release ID.');
   return new URL(`/sw-${version}.js`, location.origin).href;
 }
 
-export async function setupPwa(
-  status: HTMLElement,
-  check: HTMLButtonElement,
-  apply: HTMLButtonElement,
-): Promise<void> {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) {
-    status.textContent = t('Der Offline-Modus ist hier nicht verfügbar.', 'Offline mode is unavailable here.');
-    return;
-  }
+export function setupPwa(status: HTMLElement): void {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
 
   const workers = navigator.serviceWorker;
   let previousController = workers.controller?.scriptURL;
-  let available: string | undefined;
-  let activating: string | undefined;
-  let releaseUpdate: (() => void) | undefined;
-
-  const showStatus = () => {
-    apply.hidden = !available || available === workers.controller?.scriptURL;
-    status.textContent = !apply.hidden ? t('Ein Update ist verfügbar.', 'An update is available.')
-      : workers.controller ? t('Diese App-Shell ist offline verfügbar. Die Klaviersamples sind gespeichert.', 'The app and piano samples are available offline.')
-      : t('Offline-Download wird vorbereitet.', 'Preparing offline download.');
+  let checking = false;
+  let completeActivation: (() => void) | undefined;
+  let target: string | undefined;
+  const ready = () => {
+    status.textContent = t('Diese App-Shell ist offline verfügbar. Die Klaviersamples sind gespeichert.', 'The app and piano samples are available offline.');
   };
-
-  const inspectVersion = async (interactive: boolean) => {
-    check.disabled = true;
-    try {
-      const latest = await latestWorker();
-      const registration = await workers.getRegistration();
-      if (workers.controller || registration?.active || registration?.waiting || registration?.installing) {
-        available = latest;
-        showStatus();
-        return;
-      }
-      await register(latest);
-    } catch {
-      if (interactive || !workers.controller) status.textContent = t('Die aktuelle App-Version ist derzeit nicht abrufbar.', 'The latest app version is currently unavailable.');
-    } finally {
-      check.disabled = false;
-    }
-  };
-
-  const installationFailed = () => {
-    activating = undefined;
-    releaseUpdate?.();
-    releaseUpdate = undefined;
-    apply.disabled = false;
-    status.textContent = t('Der Offline-Download konnte nicht abgeschlossen werden. Bitte erneut versuchen.', 'The offline download failed. Try again.');
-  };
-
-  async function register(url: string): Promise<void> {
-    try {
-      const registration = await workers.register(url, { updateViaCache: 'none' });
-      const installing = registration.installing;
-      if (installing?.scriptURL !== url) return;
-      const observeInstall = () => {
-        if (installing.state === 'installing') return;
-        installing.removeEventListener('statechange', observeInstall);
-        if (installing.state === 'redundant' && (!activating || activating === url) && workers.controller?.scriptURL !== url) {
-          installationFailed();
-        }
-      };
-      installing.addEventListener('statechange', observeInstall);
-      observeInstall();
-    } catch {
-      installationFailed();
-    }
-  }
 
   workers.addEventListener('controllerchange', () => {
     const controller = workers.controller?.scriptURL;
-    if (controller && (activating === controller || previousController && previousController !== controller)) {
-      releaseUpdate?.();
-      location.reload();
-      return;
-    }
+    if (!controller) return;
+    const changed = previousController && previousController !== controller;
     previousController = controller;
-    showStatus();
-  });
-  check.addEventListener('click', () => void inspectVersion(true));
-  apply.addEventListener('click', async () => {
-    if (!available || apply.disabled) return;
-    const url = available;
-    apply.disabled = true;
-    try {
-      const accepted = await beforeUpdate(() => new Promise<void>((resolve) => {
-        if (workers.controller?.scriptURL === url) {
-          showStatus();
-          resolve();
-          return;
-        }
-        activating = url;
-        releaseUpdate = resolve;
-        status.textContent = t('Update wird angewendet.', 'Applying update.');
-        void register(url);
-      }));
-      if (!accepted) {
-        status.textContent = navigator.locks
-          ? t('Updates sind nach Abschluss aller offenen Runden möglich.', 'Updates are available once all active rounds have ended.')
-          : t('Sichere Updates werden von diesem Browser nicht unterstützt.', 'This browser does not support safe updates.');
-      }
-    } catch {
-      installationFailed();
-    } finally {
-      apply.disabled = false;
-    }
+    if (controller === target) completeActivation?.();
+    if (changed) location.reload();
+    else ready();
   });
 
-  showStatus();
-  check.hidden = false;
-  await inspectVersion(false);
+  async function install(url: string): Promise<void> {
+    if (workers.controller?.scriptURL === url) return;
+    const registration = await workers.register(url, { updateViaCache: 'none' });
+    const candidate = [registration.waiting, registration.installing, registration.active]
+      .find(worker => worker?.scriptURL === url);
+    if (!candidate) throw new Error('Worker installation did not start.');
+
+    await new Promise<void>((resolve, reject) => {
+      target = url;
+      let activationRequested = false;
+      const finish = (failed: boolean) => {
+        window.clearTimeout(timer);
+        candidate.removeEventListener('statechange', observe);
+        completeActivation = undefined;
+        target = undefined;
+        if (failed) reject(new Error('Worker installation failed.'));
+        else resolve();
+      };
+      const timer = window.setTimeout(() => {
+        if (!activationRequested) finish(true);
+      }, 30000);
+      const observe = () => {
+        if (candidate.state === 'redundant') finish(true);
+        if (candidate.state === 'activated' && workers.controller?.scriptURL === url) finish(false);
+        if (candidate.state !== 'installed' || activationRequested) return;
+        if (!navigator.locks) { finish(false); return; }
+        activationRequested = true;
+        candidate.postMessage('activate-release');
+      };
+      completeActivation = () => finish(false);
+      candidate.addEventListener('statechange', observe);
+      observe();
+    });
+  }
+
+  async function inspectVersion(): Promise<void> {
+    if (checking || document.visibilityState === 'hidden' || !navigator.onLine) return;
+    checking = true;
+    try {
+      const latest = await latestWorker();
+      if (latest === workers.controller?.scriptURL) return;
+      const registration = await workers.getRegistration();
+      if (!registration?.active) {
+        await install(latest);
+        return;
+      }
+      status.textContent = t('Ein Update wird nach laufenden Runden automatisch installiert.', 'An update will install automatically after active rounds.');
+      await queueUpdate(async () => {
+        // The release may have changed while an active round held the lock.
+        await install(await latestWorker());
+      });
+    } catch {
+      status.textContent = workers.controller
+        ? t('Das Update wird später erneut versucht.', 'The update will be retried later.')
+        : t('Der Offline-Download konnte nicht abgeschlossen werden. Ein neuer Versuch folgt automatisch.', 'Offline download failed. It will retry automatically.');
+    } finally {
+      checking = false;
+    }
+  }
+
+  if (workers.controller) ready();
+  else status.textContent = t('Offline-Download wird vorbereitet.', 'Preparing offline download.');
+  window.addEventListener('online', () => void inspectVersion());
+  window.addEventListener('focus', () => void inspectVersion());
+  document.addEventListener('visibilitychange', () => void inspectVersion());
+  window.setInterval(() => void inspectVersion(), checkInterval);
+  void inspectVersion();
 }

@@ -11,6 +11,7 @@ import { playPiano, stopPiano } from './piano';
 
 import { getDatabase } from './storage';
 import { createRoundId, localDate, readAdaptiveProfiles, recordAttempt, recordRound, sessionId, type TrainingMode } from './statistics';
+import { counterConfigured, refreshCounter } from './round-counter';
 import { statisticsChanged } from './statistics-ui';
 import { advanceProfile, chooseAdaptiveQuestion, type AdaptiveProfile } from './adaptive';
 
@@ -165,7 +166,10 @@ function finish(endedAt: number): void {
   const record = { id: roundId, mode: roundMode!, timestamp: Date.now(), duration: summary.duration };
   const expectedCount = round!.attempts.length;
   saving = saving.then(async () => {
-    if (await recordRound(await getDatabase(), record, expectedCount)) statisticsChanged();
+    if (await recordRound(await getDatabase(), record, expectedCount, counterConfigured)) {
+      statisticsChanged();
+      void refreshCounter();
+    }
   }).catch(() => reportSaveFailure(record.id));
   resultMode = roundMode;
   const entries = [

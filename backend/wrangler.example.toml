@@ -1,0 +1,11 @@
+name = "notenlernen-round-counter"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+
+[vars]
+APP_ORIGIN = "https://notenlernen.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "notenlernen-rounds"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

@@ -49,7 +49,7 @@ async function seedPreviousSchema(version) {
 test('Schema 1 wird atomar erweitert und behält Einstellungen und vorhandene Datensätze', async () => {
   await seedPreviousSchema(1);
   const database = await openDatabase();
-  assert.equal(database.version, 3);
+  assert.equal(database.version, 4);
   assert.equal(await readTheme(database), 'dark');
   const old = await transaction(database, ['attempts'], 'readonly', tx =>
     idb(tx.objectStore('attempts').index('byMode').get('notennamen')));
@@ -60,7 +60,7 @@ test('Schema 1 wird atomar erweitert und behält Einstellungen und vorhandene Da
 test('Schema 2 baut adaptive Profile aus M4-Historie auf und hält Modi getrennt', async () => {
   await seedPreviousSchema(2);
   const database = await openDatabase();
-  assert.equal(database.version, 3);
+  assert.equal(database.version, 4);
   assert.equal(await readTheme(database), 'dark');
   assert.deepEqual(await readAdaptiveProfiles(database, 'notes'), [
     { mode: 'notes', category: 'C', count: 2, correct: 1 },

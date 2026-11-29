@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { expect, test as base } from '@playwright/test';
 
 const dist = resolve('dist');
+const publicCounterUrl = process.env.VITE_ROUND_COUNTER_URL?.trim();
 const types = {
   '.html': 'text/html',
   '.css': 'text/css',
@@ -19,6 +20,23 @@ const types = {
 };
 
 const test = base.extend({
+  context: async ({ context }, use) => {
+    if (publicCounterUrl) {
+      const ids = new Set();
+      await context.route(publicCounterUrl, async route => {
+        const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
+        if (route.request().method() === 'OPTIONS') {
+          await route.fulfill({ status: 204, headers });
+        } else if (route.request().method() === 'POST') {
+          ids.add(route.request().postDataJSON().id);
+          await route.fulfill({ status: 204, headers });
+        } else {
+          await route.fulfill({ json: { today: ids.size, total: ids.size }, headers });
+        }
+      });
+    }
+    await use(context);
+  },
   // Playwright requires object destructuring for fixture dependencies.
   // eslint-disable-next-line no-empty-pattern
   deployment: async ({}, use) => {
@@ -134,7 +152,7 @@ test('Offline-Neustart in einem neuen Tab', async ({ page, context, deployment }
   expect(await restarted.evaluate(() => document.fonts.check('40px Bravura'))).toBe(true);
 });
 
-test('Update verlangt Zustimmung, übersteht einen Downloadfehler und erhält IndexedDB-Daten', async ({ page, context, deployment }) => {
+test('Automatisches Update übersteht einen Downloadfehler und erhält IndexedDB-Daten', async ({ page, context, deployment }) => {
   await page.goto(deployment.url);
   await expect(page.getByText(offlineReady)).toBeVisible();
   await page.getByLabel('Darstellung').selectOption('dark');
@@ -149,27 +167,16 @@ test('Update verlangt Zustimmung, übersteht einen Downloadfehler und erhält In
       transaction.onabort = () => { database.close(); reject(transaction.error); };
     };
   }));
-  await deployment.publishUpdate();
-  await page.bringToFront();
-  await page.getByRole('button', { name: 'Nach Updates suchen' }).click();
-  const update = page.getByRole('button', { name: 'Update anwenden' });
-  await expect(update).toBeVisible();
-  await expect(page.locator('body')).not.toHaveAttribute('data-test-release', '2');
-
-  await page.close();
-  const restarted = await context.newPage();
-  await restarted.goto(deployment.url);
-  await expect(restarted.locator('body')).not.toHaveAttribute('data-test-release', '2');
-  await expect(restarted.getByLabel('Darstellung')).toHaveValue('dark');
-
-  const accept = restarted.getByRole('button', { name: 'Update anwenden' });
   deployment.breakDownload();
-  await accept.click();
-  await expect(restarted.getByText('Der Offline-Download konnte nicht abgeschlossen werden.', { exact: false })).toBeVisible();
-  await expect(restarted.locator('body')).not.toHaveAttribute('data-test-release', '2');
+  await deployment.publishUpdate();
+  await page.evaluate(() => globalThis.dispatchEvent(new globalThis.Event('online')));
+  await expect(page.getByText('Das Update wird später erneut versucht.')).toBeVisible();
+  await expect(page.locator('body')).not.toHaveAttribute('data-test-release', '2');
+  await expect(page.getByRole('button', { name: 'Update anwenden' })).toHaveCount(0);
 
   deployment.restoreDownload();
-  await accept.click();
+  await page.evaluate(() => globalThis.dispatchEvent(new globalThis.Event('online')));
+  const restarted = page;
   await expect(restarted.locator('body')).toHaveAttribute('data-test-release', '2');
   await expect(restarted.getByLabel('Darstellung')).toHaveValue('dark');
   const attempt = await restarted.evaluate(() => new Promise((resolve, reject) => {
@@ -275,7 +282,7 @@ test('Zeitüberschreitung wird gewertet und zählt nicht zur Antwortzeit', async
   await expect(value('Mittlere Antwortzeit')).toHaveText('–');
 });
 
-test('Eine offene Runde in einem anderen Tab blockiert bestätigte Updates', async ({ page, context, deployment }) => {
+test('Eine offene Runde in einem anderen Tab verzögert automatische Updates', async ({ page, context, deployment }) => {
   await page.goto(deployment.url);
   await expect(page.getByText(offlineReady)).toBeVisible();
   const trainer = await context.newPage();
@@ -285,15 +292,11 @@ test('Eine offene Runde in einem anderen Tab blockiert bestätigte Updates', asy
 
   await deployment.publishUpdate();
   await page.bringToFront();
-  await page.getByRole('button', { name: 'Nach Updates suchen' }).click();
-  const update = page.getByRole('button', { name: 'Update anwenden' });
-  await update.click();
-  await expect(page.getByText('Updates sind nach Abschluss aller offenen Runden möglich.')).toBeVisible();
+  await page.evaluate(() => globalThis.dispatchEvent(new globalThis.Event('online')));
+  await expect(page.getByText('Ein Update wird nach laufenden Runden automatisch installiert.')).toBeVisible();
   await expect(page.locator('body')).not.toHaveAttribute('data-test-release', '2');
   await trainer.getByRole('button', { name: 'Runde abbrechen' }).click();
   await page.bringToFront();
-  await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held.length)).toBe(0);
-  await update.click();
   await expect(page.locator('body')).toHaveAttribute('data-test-release', '2');
   await expect(trainer.locator('body')).toHaveAttribute('data-test-release', '2');
 });
@@ -505,7 +508,7 @@ test('App lädt Notensatz erst bei Bedarf und verwendet ausschließlich lokale R
   const notationRequests = [];
   const localOrigin = new URL(deployment.url).origin;
   page.context().on('request', request => {
-    if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== localOrigin) external.push(request.url());
+    if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== localOrigin && request.url() !== publicCounterUrl) external.push(request.url());
   });
   page.on('request', request => {
     if (/\/assets\/notation-[^/]+\.js$/.test(request.url())) notationRequests.push(request.url());
@@ -576,4 +579,22 @@ test('Schnellstart und selbst bestimmtes Weitergehen sind per Tastatur bedienbar
   await answer.press('Enter');
   await page.getByRole('button', { name: 'Ergebnis zeigen' }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Rundenauswertung' })).toBeFocused();
+});
+
+test('Willkommen zeigt nur echte Zählerantworten und meldet abgeschlossene Runden', async ({ page, deployment }) => {
+  await page.goto(deployment.url);
+  await expect(page.getByText('Willkommen beim Notentraining!')).toBeVisible();
+  const counter = page.locator('#community-count');
+  if (!publicCounterUrl) {
+    await expect(counter).toBeHidden();
+    return;
+  }
+  await expect(counter).toHaveText('Heute: 0 Übungsrunden. Insgesamt: 0.');
+  await openRoundOptions(page);
+  await page.getByLabel('Aufgaben', { exact: true }).selectOption('custom');
+  await page.getByLabel('Eigene Aufgabenanzahl').fill('1');
+  await page.getByRole('button', { name: 'Runde starten' }).click();
+  await page.locator('#answers button').first().click();
+  await expect(page.getByRole('heading', { name: 'Rundenauswertung' })).toBeVisible();
+  await expect(counter).toHaveText('Heute: 1 Übungsrunde. Insgesamt: 1.');
 });

@@ -45,6 +45,13 @@ jobs:
           pactl list short sinks
           printf 'PULSE_SERVER=%s\n' "$PULSE_SERVER" >> "$GITHUB_ENV"
       - run: npm run test:e2e
+      - name: Pages mit Rundenzähler konfigurieren und prüfen
+        if: github.event_name == 'push' && vars.ROUND_COUNTER_URL != ''
+        env:
+          VITE_ROUND_COUNTER_URL: ${{ vars.ROUND_COUNTER_URL }}
+        run: |
+          npm run build
+          npx playwright test --project=Chromium --grep 'Willkommen zeigt'
       - id: pages-version
         if: github.event_name == 'push'
         run: |
