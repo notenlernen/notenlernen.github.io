@@ -256,7 +256,7 @@ test('Notennamentraining mit Bassschlüssel, Tonart und eigener Aufgabenanzahl',
   expect(new Set(await buttons.allTextContents()).size).toBe(4);
   await page.keyboard.press('Tab');
   await expect(buttons.first()).toBeFocused();
-  const correct = page.locator('#answers').getByRole('button', { name: 'Es', exact: true });
+  const correct = page.locator('#answers').getByRole('button', { name: 'Eis', exact: true });
   await correct.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Rundenauswertung' })).toBeFocused();
@@ -597,4 +597,102 @@ test('Willkommen zeigt nur echte Zählerantworten und meldet abgeschlossene Rund
   await page.locator('#answers button').first().click();
   await expect(page.getByRole('heading', { name: 'Rundenauswertung' })).toBeVisible();
   await expect(counter).toHaveText('Heute: 1 Übungsrunde. Insgesamt: 1.');
+});
+
+test('C-Dur-Runde mit Tagesziel und Levelaufstieg bleibt nach Neuladen und Statistikresets einmalig', async ({ page, context, deployment }) => {
+  await page.addInitScript(() => { Math.random = () => 0; });
+  await page.goto(deployment.url + '#ziele');
+  const daily = page.locator('#reward-view form').first();
+  await daily.getByLabel('Tagesziel', { exact: true }).selectOption('answers');
+  await daily.getByLabel('Zielwert').fill('1');
+  await daily.getByRole('button', { name: 'Ziel speichern' }).click();
+  await expect(page.getByText('Noch 1 · 20 XP erreichbar')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Notennamen', exact: true }).click();
+  await openRoundOptions(page);
+  await page.getByLabel('Nach jeder Antwort selbst weitergehen').check();
+  await page.getByLabel('Aufgaben', { exact: true }).selectOption('custom');
+  await page.getByLabel('Eigene Aufgabenanzahl').fill('25');
+  await page.getByRole('button', { name: 'Runde starten' }).click();
+  const score = page.locator('#notation');
+  for (let index = 1; index <= 25; index++) {
+    await expect(page.locator('#question-heading')).toHaveText(`Aufgabe ${index} von 25`);
+    await expect(score.locator('.vf-keysignature text')).toHaveCount(0);
+    await expect(score.locator('.vf-stavenote .vf-accidental')).toHaveCount(0);
+    await page.locator('#answers').getByRole('button', { name: 'C', exact: true }).click();
+    await page.locator('#next-question').click();
+  }
+  await expect(page.locator('#round-encouragement')).toHaveText(/Fehlerfreie Runde|Jede Antwort hat gestimmt/);
+  await expect(page.getByText('In dieser Runde +105 XP')).toBeVisible();
+  await expect(page.getByText('Du bist ein Level aufgestiegen!')).toBeVisible();
+  await expect(page.getByText('Neuer Erfolg · 1 fehlerfreie Runde(n)')).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(deployment.url);
+  await expect(other.locator('#reward-overview')).toContainText('105 XP');
+  await other.close();
+  await page.reload();
+  await expect(page.locator('#round-rewards')).toContainText('In dieser Runde +105 XP');
+  await expect(page.locator('#round-rewards')).toContainText('105 XP ·');
+  await page.getByRole('link', { name: 'Statistik', exact: true }).click();
+  await page.getByText('Statistik zurücksetzen', { exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  for (const scope of ['day', 'lifetime']) {
+    await page.getByLabel('Ebene').selectOption(scope);
+    await page.getByRole('button', { name: 'Zurücksetzen …' }).click();
+    if (scope === 'lifetime') await dialog.getByRole('checkbox').check();
+    await dialog.getByRole('button', { name: 'Bestätigen' }).click();
+    await expect(page.getByText('Statistik wurde zurückgesetzt.')).toBeVisible();
+  }
+  await page.getByRole('link', { name: 'Erfolge', exact: true }).click();
+  await expect(page.locator('.badge[data-unlocked="true"]').filter({ hasText: '1 fehlerfreie Runde(n)' })).toBeVisible();
+  await page.getByRole('link', { name: 'Ziele', exact: true }).click();
+  page.once('dialog', prompt => prompt.accept());
+  await page.getByRole('button', { name: 'Belohnungen zurücksetzen …' }).click();
+  await expect(page.getByText('Noch 1 · 0 XP erreichbar', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Notennamen', exact: true }).click();
+  await expect(page.locator('#round-rewards')).toBeEmpty();
+  await page.getByRole('button', { name: 'Neue Runde einrichten' }).click();
+  await expect(page.locator('#reward-overview')).toContainText('0 XP');
+});
+
+test('Gemischte Tonarten und Wiederholung behalten die Schreibweise und geben positive Rückmeldung', async ({ page, deployment }) => {
+  await page.addInitScript(() => {
+    let calls = 0;
+    Math.random = () => calls++ === 0 ? 0.9 : 0.25;
+  });
+  await page.goto(deployment.url);
+  await openRoundOptions(page);
+  await page.getByRole('checkbox', { name: 'G-Dur', exact: true }).check();
+  await page.getByLabel('Aufgaben', { exact: true }).selectOption('custom');
+  await page.getByLabel('Eigene Aufgabenanzahl').fill('1');
+  await page.getByLabel('Nach jeder Antwort selbst weitergehen').check();
+  await page.getByRole('button', { name: 'Runde starten' }).click();
+  const staff = page.getByRole('img', { name: /G-Dur/ });
+  await expect(staff).toBeVisible();
+  await expect(staff.locator('.vf-keysignature text')).toHaveCount(1);
+  await expect(staff.locator('.vf-stavenote .vf-accidental')).toHaveCount(0);
+  await expect(page.locator('#answers')).toContainText('Fis');
+  await page.locator('#answers button').filter({ hasNotText: 'Fis' }).first().click();
+  await page.locator('#next-question').click();
+  await expect(page.locator('#round-encouragement')).toHaveText(/Zeit zum Üben|neuer Durchgang/);
+  await page.getByRole('button', { name: 'Falsche Antworten wiederholen' }).click();
+  await expect(staff).toBeVisible();
+  await page.locator('#answers button').filter({ hasText: 'Fis' }).click();
+  await page.locator('#next-question').click();
+  await expect(page.getByText('In dieser Runde +13 XP')).toBeVisible();
+});
+
+test('Belohnungsansichten bleiben offline auf Smartphone, Tablet und Desktop bedienbar', async ({ page, context, deployment }) => {
+  await page.goto(deployment.url);
+  await expect(page.getByText(offlineReady)).toBeVisible();
+  await context.setOffline(true);
+  await page.reload();
+  for (const viewport of [{ width: 360, height: 780 }, { width: 820, height: 1180 }, { width: 1280, height: 850 }]) {
+    await page.setViewportSize(viewport);
+    for (const [link, item] of [['Erfolge', 'Freischaltstatus'], ['Meisterschaft', 'Fähigkeitsbereich'], ['Ziele', 'Tagesziel']]) {
+      await page.getByRole('link', { name: link, exact: true }).click();
+      await expect(page.getByLabel(item, { exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    }
+  }
 });

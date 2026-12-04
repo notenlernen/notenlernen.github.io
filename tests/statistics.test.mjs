@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
+import { readRewards } from '../src/reward-repository.ts';
 import { exportStatistics, importStatistics } from '../src/backup.ts';
 import { localDate, readAdaptiveProfiles, readStatistics, recordAttempt, recordRound, resetStatistics } from '../src/statistics.ts';
 import { DATABASE_NAME, idb, openDatabase, readTheme, transaction, writeTheme } from '../src/storage.ts';
@@ -32,7 +33,7 @@ async function seedPreviousSchema(version) {
     attempts.add({ id: 'legacy', mode: 'notennamen', timestamp: 123, correct: true });
     const rounds = db.createObjectStore('roundSummaries', { keyPath: 'id' });
     const profiles = db.createObjectStore('adaptiveProfiles', { keyPath: ['mode', 'category'] });
-    if (version === 2) {
+    if (version >= 2) {
       for (const store of [attempts, rounds, profiles]) store.createIndex('byMode', 'mode');
       attempts.add(attempt('old-correct'));
       attempts.add(attempt('old-timeout', { outcome: 'timeout' }));
@@ -41,6 +42,7 @@ async function seedPreviousSchema(version) {
     db.createObjectStore('resetEpochs', { keyPath: ['mode', 'level'] });
     db.createObjectStore('sessionAggregates', { keyPath: ['mode', 'sessionId'] });
     db.createObjectStore('dayAggregates', { keyPath: ['mode', 'localDate'] });
+    if (version >= 4) db.createObjectStore('publicRoundQueue');
   };
   const previous = await idb(request);
   previous.close();
@@ -49,7 +51,7 @@ async function seedPreviousSchema(version) {
 test('Schema 1 wird atomar erweitert und behält Einstellungen und vorhandene Datensätze', async () => {
   await seedPreviousSchema(1);
   const database = await openDatabase();
-  assert.equal(database.version, 4);
+  assert.equal(database.version, 5);
   assert.equal(await readTheme(database), 'dark');
   const old = await transaction(database, ['attempts'], 'readonly', tx =>
     idb(tx.objectStore('attempts').index('byMode').get('notennamen')));
@@ -60,7 +62,7 @@ test('Schema 1 wird atomar erweitert und behält Einstellungen und vorhandene Da
 test('Schema 2 baut adaptive Profile aus M4-Historie auf und hält Modi getrennt', async () => {
   await seedPreviousSchema(2);
   const database = await openDatabase();
-  assert.equal(database.version, 4);
+  assert.equal(database.version, 5);
   assert.equal(await readTheme(database), 'dark');
   assert.deepEqual(await readAdaptiveProfiles(database, 'notes'), [
     { mode: 'notes', category: 'C', count: 2, correct: 1 },
@@ -149,4 +151,18 @@ test('Backup-Export und atomarer Ersatz schützen gelöschte Ebenen und Einstell
   assert.deepEqual(await readAdaptiveProfiles(db, 'notes'), [{ mode: 'notes', category: 'C', count: 1, correct: 1 }]);
   assert.equal(await readTheme(db), 'dark');
   db.close();
+});
+
+
+test('Schema 4 vergütet belegte historische Antworten genau einmal und behält bisherige Statistik', async () => {
+  await seedPreviousSchema(4);
+  const database = await openDatabase();
+  assert.equal((await readRewards(database)).state.total, 6);
+  assert.equal((await readStatistics(database, 'all', session, today)).lifetime.count, 3);
+  assert.equal(await readTheme(database), 'dark');
+  const first = await readRewards(database);
+  database.close();
+  const reopened = await openDatabase();
+  assert.deepEqual(await readRewards(reopened), first);
+  reopened.close();
 });

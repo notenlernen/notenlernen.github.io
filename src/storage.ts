@@ -1,7 +1,8 @@
+import { migrateRewards, rewardStore } from './reward-repository.ts';
 import { accumulateProfile, isProfileEvidence, type AdaptiveProfile } from './adaptive.ts';
 
 export const DATABASE_NAME = 'notenlernen';
-export const DATABASE_VERSION = 4;
+export const DATABASE_VERSION = 5;
 
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -34,6 +35,10 @@ export function openDatabase(): Promise<IDBDatabase> {
         }
       }
       if (event.oldVersion < 4) request.result.createObjectStore('publicRoundQueue');
+      if (event.oldVersion < 5) {
+        request.result.createObjectStore(rewardStore);
+        if (event.oldVersion > 0) migrateRewards(request.transaction!);
+      }
       if (event.oldVersion > 0 && event.oldVersion < 3) {
         const upgrade = request.transaction!;
         const profiles = upgrade.objectStore('adaptiveProfiles');

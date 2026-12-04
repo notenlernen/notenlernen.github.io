@@ -7,3 +7,7 @@ Jeder Meilenstein erhält einen eigenen Feature-Branch und einen Pull Request mi
 - M4: persistente Statistik, Trends, Historie, Reset je Ebene und Modus, Backup. Abnahme: Isolation, Transaktionen, Migration, Importvalidierung.
 - M5: optional adaptives Training, Schwachstellenanalyse. Abnahme: reproduzierbare Auswahl, keine unlösbaren Fragen, Resetintegration.
 - M6: Browser-/Gerätematrix, Barrierearmut, Performance, Lizenz-/Datenschutzprüfung, Veröffentlichung. Abnahme: keine offenen kritischen Fehler, dokumentierte reale Gerätetests oder ausdrücklich ausgewiesene Lücken.
+
+## Gamification und diatonisches Training
+
+Version 1.3 erweitert die bestehenden Trainingsmodi um leitereigene Aufgaben, lokale Belohnungen und Meisterschaft. Abnahme und Browsernachweise stehen im zugehörigen Pull Request.

@@ -49,5 +49,35 @@ test('Vier eindeutige Optionen in jeder Tonart und beiden Schlüsseln', () => {
       }
     }
   }
-  assert.deepEqual(accidentals, new Set(['', '#', 'b', 'n']));
+  assert.deepEqual(accidentals, new Set(['']));
+});
+
+const scaleFixtures = {
+  Cb: 'Ces Des Es Fes Ges As B', Gb: 'Ges As B Ces Des Es F', Db: 'Des Es F Ges As B C',
+  Ab: 'As B C Des Es F G', Eb: 'Es F G As B C D', Bb: 'B C D Es F G A',
+  F: 'F G A B C D E', C: 'C D E F G A H', G: 'G A H C D E Fis', D: 'D E Fis G A H Cis',
+  A: 'A H Cis D E Fis Gis', E: 'E Fis Gis A H Cis Dis', B: 'H Cis Dis E Fis Gis Ais',
+  'F#': 'Fis Gis Ais H Cis Dis Eis', 'C#': 'Cis Dis Eis Fis Gis Ais His',
+  Abm: 'As B Ces Des Es Fes Ges', Ebm: 'Es F Ges As B Ces Des', Bbm: 'B C Des Es F Ges As',
+  Fm: 'F G As B C Des Es', Cm: 'C D Es F G As B', Gm: 'G A B C D Es F',
+  Dm: 'D E F G A B C', Am: 'A H C D E F G', Em: 'E Fis G A H C D',
+  Bm: 'H Cis D E Fis G A', 'F#m': 'Fis Gis A H Cis D E', 'C#m': 'Cis Dis E Fis Gis A H',
+  'G#m': 'Gis Ais H Cis Dis E Fis', 'D#m': 'Dis Eis Fis Gis Ais H Cis', 'A#m': 'Ais His Cis Dis Eis Fis Gis',
+};
+
+test('Unabhängige Tonleitern prüfen jeden Ton, Oktavumfang, Vorzeichnung und Antwortvorrat', () => {
+  assert.equal(keys.length, Object.keys(scaleFixtures).length);
+  for (const key of keys) for (const clef of ['treble', 'bass']) {
+    const expected = new Set(scaleFixtures[key.id].split(' '));
+    const received = new Set();
+    const length = clef === 'treble' ? 13 : 15;
+    for (let position = 0; position < length; position++) {
+      const q = generateQuestion([key], [clef], () => (position + 0.1) / length);
+      received.add(q.correct);
+      assert.equal(q.accidental, '');
+      assert.ok(q.options.every(answer => expected.has(answer)), key.id);
+      if (position === 0) assert.equal(q.note.octave, clef === 'treble' ? 4 : 2);
+    }
+    assert.deepEqual(received, expected, key.id);
+  }
 });

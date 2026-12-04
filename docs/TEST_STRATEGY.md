@@ -32,3 +32,7 @@ Die Browsertests prüfen zusätzlich Sprachwahl, Offline-Verfügbarkeit verzöge
 ## Oberfläche 1.1.0
 
 Die Browser-Matrix prüft den Schnellstart mit aufklappbaren Einstellungen, aktive Runden bei 320 CSS-Pixeln und das schrittweise Weitergehen per Tastatur. Antworten bleiben als Text verständlich und der Fokus wechselt auf die Aktion zum Weitergehen oder auf die nächste Überschrift. Die vorhandenen Prüfungen für Touch, helle und dunkle Darstellung, Offline-Nutzung und Sprachen gelten weiterhin. Automatisierte Tests ersetzen keine Nutzertests mit Kindern oder Screenreadern auf physischen Geräten.
+
+## Diatonisches Training und Belohnungen
+
+Die Musik-Fixtures prüfen sämtliche ausgeschriebenen Tonleitern. IndexedDB-Tests prüfen parallele Verbindungen, Duplikate, Migration, Backup, Ziele, Resets und Wiedereröffnung. Browserfälle prüfen kombinierte Trainings- und Belohnungsabläufe, Sprache, Offline-Nutzung und Smartphone-, Tablet- und Desktop-Viewports. Emulierte Viewports und Linux-Browser ersetzen keine physischen Geräte.

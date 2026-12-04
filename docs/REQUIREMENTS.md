@@ -8,3 +8,7 @@ Notennamen, visuelle Intervalle, Gehörintervalle getrennt. Violin-/Bassschlüss
 Nur lokal in IndexedDB. Runde, Session, Kalendertag (lokale Zeitzone), Langzeit getrennt; Trends, Historie, Bestleistungen, Fehler nach Modus/Tonart/Schlüssel/Intervall. Session- und Tagesreset unabhängig von Langzeitdaten; Langzeitreset löscht zugehörige Historie, Bestleistungen und adaptive Profile, nicht Einstellungen. Gesamtreset und Auswahl einzelner Trainingsmodi. Bestätigung aller Resets, zusätzliche explizite Bestätigung für Langzeit/Gesamt. Atomare Transaktionen. Keine automatischen Löschungen bei Updates. Lokaler optionaler Backup-Export/Import ohne Cloud.
 ## Betrieb
 HTTPS, installierbar soweit Browser unterstützt, nach initialem vollständigem Download offline einschließlich Audio. Updates automatisch erkennen und außerhalb aktiver Runden anwenden, Datenmigrationen testen. Das Training bleibt offline nutzbar. Nur der optionale gemeinsame Rundenzähler verwendet einen externen Laufzeitdienst. Browserdatenlöschung kann Statistik vernichten; Geräte synchronisieren nicht.
+
+## Tonartgebundenes Training und Motivation
+
+Tonartgebundene Aufgaben verwenden ausschließlich Töne derselben Dur- oder natürlichen Molltonleiter. Lokale XP, Abzeichen, Meisterschaft und konfigurierbare Ziele motivieren ohne Zeitdruck. Die [Belohnungsspezifikation](GAMIFICATION.md) beschreibt Regeln, Datenhaltung und Resets.

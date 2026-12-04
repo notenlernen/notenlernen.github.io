@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { generateIntervalQuestion, intervalAccidentals, measureInterval } from '../src/intervals.ts';
-import { chromaticHeight, keys } from '../src/music.ts';
+import { generateIntervalQuestion, intervalAccidentals, measureInterval, UnavailableInterval } from '../src/intervals.ts';
+import { chromaticHeight, keyAlteration, keys } from '../src/music.ts';
 
 const note = (letter, octave = 4, alteration = 0) => ({ letter, octave, alteration });
 
@@ -56,4 +56,14 @@ test('Generator deckt in beiden Modi acht Intervallzahlen und beide Richtungen m
     assert.equal(numbers.size, 8);
     assert.equal(qualities.size, 5);
   }
+});
+
+test('Gemischte Tonarten behalten beide Töne in der benannten Tonart und lehnen unspielbare Typen ab', () => {
+  for (let index = 0; index < 120; index++) {
+    const q = generateIntervalQuestion(keys, ['treble', 'bass'], ['up', 'down'], 'quality', () => index / 120);
+    assert.deepEqual(q.accidentals, ['', '']);
+    for (const note of q.notes) assert.equal(note.alteration, keyAlteration(q.key, note.letter));
+  }
+  assert.throws(() => generateIntervalQuestion([keys.find(key => key.id === 'C')], ['treble'], ['up'], 'quality',
+    () => 0, { number: 8, quality: 'übermäßig' }), UnavailableInterval);
 });

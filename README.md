@@ -65,3 +65,7 @@ Die Installation hängt von Browser und Betriebssystem ab. Chromium-basierte Bro
 - [Changelog](CHANGELOG.md)
 
 Der optionale öffentliche Rundenzähler benötigt eine separate API. [Rundenzähler einrichten](docs/ROUND-COUNTER.md)
+
+## Fortschritt und Übungsziele
+
+Wähle eine Tonart, um ausschließlich leitereigene Töne zu üben. Falsch beantwortete Aufgaben kannst du am Rundenende in ihrer ursprünglichen Tonart wiederholen. Erfolge, XP, Ziele und musikalische Meisterschaft stehen auch offline zur Verfügung. Belohnungseffekte und das Sammeln lassen sich unter **Ziele** konfigurieren. Ein lokales Backup enthält die Statistik und den Belohnungsstand. [Belohnungen](docs/GAMIFICATION.md) · [Meisterschaft](docs/MASTERY_MODEL.md)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Diatonische Noten- und Intervallaufgaben für 30 Tonarten, einschließlich optional tonartgebundener Gehörübungen und Wiederholung falsch beantworteter Aufgaben.
+- Lokale XP, Level, Erfolge, Trainingsziele und eigenständige Meisterschaft mit erweiterten Rundenergebnissen.
+- IndexedDB-Schema 5 mit historischer Initialisierung, unabhängigen Resets und Backupformat 2.
+
 ## Unreleased
 
 ## 1.2.0

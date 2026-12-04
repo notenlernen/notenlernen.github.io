@@ -41,3 +41,9 @@
 
 - ADR-017: Adaptivität ist pro Runde optional. Die Auswahl zieht höchstens acht Kandidaten aus den bestehenden Generatoren. Geglättete Fehlerquoten erhöhen die Auswahlwahrscheinlichkeit, während alle lösbaren Standardkandidaten eine positive Chance behalten.
 - ADR-018: Der adaptive Store enthält getrennte lokale Profile. Schema 3 übernimmt die Historie aus M4. Fehlende Profile in älteren Backups werden abgeleitet. Langzeit- und Gesamtreset entfernen die betroffenen Profile, Session und Tagesreset behalten sie.
+
+## Diatonisches Training und Belohnungen
+
+- ADR-019 ersetzt die chromatischen Einzelnoten aus ADR-010 für tonartgebundene Aufgaben. Eine Tonart bestimmt die Schreibweise aller Töne einer Aufgabe.
+- ADR-020 verwendet Versuch und Rundenzusammenfassung als idempotente Quittungen. IndexedDB 5 speichert kumulierte XP und die zur Wiederherstellung benötigten Katalogdaten in derselben Transaktion.
+- ADR-021 leitet Meisterschaft aus gespeicherten Antworten ab. Ihre Bewertung folgt einem von XP unabhängigen [Modell](MASTERY_MODEL.md).

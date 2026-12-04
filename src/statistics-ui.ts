@@ -1,4 +1,4 @@
-import { exportStatistics, importStatistics, parseBackup } from './backup';
+import { rewardsChanged } from './reward-navigation';
 import { getDatabase } from './storage';
 import { beforeUpdate } from './round-lock';
 import { language, t } from './language';
@@ -183,21 +183,23 @@ document.querySelector('#statistics-reset')!.addEventListener('click', () => {
       session: t(`Die Statistik dieser Session zurücksetzen (${selection})?`, `Reset this session’s statistics (${selection})?`),
       day: t(`Die Statistik des aktuellen Kalendertags zurücksetzen (${selection})?`, `Reset today’s statistics (${selection})?`),
       lifetime: t(
-        `Langzeitverlauf, Rundengeschichte und adaptive Profile löschen (${selection})? Session und Tag bleiben erhalten.`,
-        `Delete long-term history, rounds and adaptive profiles (${selection})? Session and daily totals will be kept.`,
+        `Langzeitverlauf, Rundengeschichte, Meisterschaft und adaptive Profile löschen (${selection})? Session und Tag bleiben erhalten.`,
+        `Delete long-term history, rounds, mastery and adaptive profiles (${selection})? Session and daily totals will be kept.`,
       ),
-      all: t('Die gesamte Trainingsstatistik aller Modi löschen? Deine Darstellung bleibt erhalten.', 'Delete all training statistics across all modes? Your appearance preference will be kept.'),
+      all: t('Die gesamte Trainingsstatistik, Meisterschaft und alle Belohnungen löschen? Einstellungen bleiben erhalten.', 'Delete all training statistics, mastery and rewards? Preferences will be kept.'),
     };
     const today = localDate(Date.now());
     if (!await ask(explanation[scope], scope === 'lifetime' || scope === 'all')) return;
     await maintain(async () => resetStatistics(await getDatabase(), scope, mode, sessionId(), today));
     statisticsChanged();
+    rewardsChanged();
     status.textContent = t('Statistik wurde zurückgesetzt.', 'Statistics were reset.');
   });
 });
 
 document.querySelector('#statistics-export')!.addEventListener('click', () => {
   void modify(async () => {
+    const { exportStatistics } = await import('./backup');
     const value = await exportStatistics(await getDatabase());
     const url = URL.createObjectURL(new Blob([JSON.stringify(value)], { type: 'application/json' }));
     const link = document.createElement('a');
@@ -220,13 +222,17 @@ input.addEventListener('change', () => {
     let backup: unknown;
     try { backup = JSON.parse(await file.text()); }
     catch { throw new Error(t('Die Datei enthält kein gültiges JSON.', 'The file does not contain valid JSON.')); }
+    const { parseBackup, importStatistics } = await import('./backup');
     const data = parseBackup(backup);
+    const withRewards = typeof backup === 'object' && backup !== null && 'version' in backup && backup.version === 2;
+    const replaced = withRewards ? t('Statistik und Belohnungen', 'Statistics and rewards') : t('Statistik', 'Statistics');
     if (!await ask(t(
-      `Statistik aller Modi durch dieses Backup ersetzen? Es enthält ${data.attempts.length} Antworten. Deine Darstellung bleibt erhalten.`,
-      `Replace statistics for all modes with this backup? It contains ${data.attempts.length} answers. Your appearance preference will be kept.`,
+      `${replaced} aller Modi durch dieses Backup ersetzen? Es enthält ${data.attempts.length} Antworten. Deine Darstellung bleibt erhalten.`,
+      `Replace data for all modes with this backup? ${replaced} will be restored. It contains ${data.attempts.length} answers. Your appearance preference will be kept.`,
     ), true)) return;
     await maintain(async () => importStatistics(await getDatabase(), backup));
     statisticsChanged();
+    rewardsChanged();
     status.textContent = t('Statistik aus Backup wiederhergestellt.', 'Statistics were restored from the backup.');
   });
 });
