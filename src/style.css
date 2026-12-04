@@ -171,3 +171,62 @@ nav a[aria-current="page"] { box-shadow: inset 0 -3px 0 rgb(0 0 0 / 18%); }
 @media (forced-colors: active) {
   .primary, nav a[aria-current="page"] { border: 2px solid Highlight; }
 }
+
+.reward-overview { margin-block: 1.5rem; }
+.reward-stack, .reward-grid, .badge-grid { display: grid; gap: .85rem; }
+.reward-grid, .badge-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.reward-card, .reward-level { border: 1px solid currentColor; border-radius: .75rem; padding: 1rem; min-width: 0; }
+.reward-level { margin-block: .75rem; }
+.reward-card h2, .reward-level h2 { font-size: 1.1rem; margin-block: 0 .45rem; }
+.reward-card p, .reward-level p { margin-block: .45rem; }
+.reward-card progress, .reward-level progress, .reward-stack > progress { width: 100%; }
+.reward-form { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; padding-block-end: .5rem; }
+.reward-form label { display: grid; gap: .25rem; max-width: 100%; min-width: 0; }
+.reward-form select, .reward-form input:not([type="checkbox"]) { max-width: 100%; }
+.reward-form label:has(input[type="checkbox"]) { display: flex; align-items: center; }
+.reward-form label[hidden], .reward-stack[hidden], .reward-overview[hidden] { display: none; }
+.goal-days { list-style: none; display: flex; gap: .25rem; flex-wrap: wrap; padding: 0; }
+.goal-days li { border: 1px solid currentColor; padding: .18rem .3rem; border-radius: .35rem; }
+.goal-days li[data-active="true"] { font-weight: bold; outline: 2px solid currentColor; outline-offset: -2px; }
+.exercise-link { display: inline-block; padding-block: .35rem; }
+.badge summary { display: grid; grid-template-columns: 2.8rem 1fr; gap: .5rem; align-items: center; cursor: pointer; }
+.badge summary::after { content: '＋'; grid-column: 2; line-height: .8; }
+.badge[open] summary::after { content: '−'; }
+.badge-icon { width: 2.8rem; height: 2.8rem; flex-shrink: 0; }
+.badge-icon path { fill: var(--badge-color); }
+.badge-icon text { fill: white; text-anchor: middle; font-size: 32px; }
+.badge[data-unlocked="false"] .badge-icon { filter: grayscale(1); }
+.badge-unlocked { display: flex; align-items: center; gap: .5rem; }
+.mastery-ring { display: inline-grid; place-items: center; width: 4.5rem; aspect-ratio: 1; border-radius: 50%; font-weight: bold; position: relative; }
+.mastery-ring::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: conic-gradient(currentColor var(--score), transparent 0); mask-image: radial-gradient(transparent 62%, black 65%); }
+#reward-answer:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #round-rewards[data-motion="true"] .reward-celebration { animation: reward-appear .45s ease-out; }
+  #round-rewards[data-motion="true"] progress { animation: reward-progress .55s ease-out; }
+}
+@keyframes reward-appear { from { opacity: .3; transform: translateY(.4rem); } }
+@keyframes reward-progress { from { clip-path: inset(0 95% 0 0); } }
+
+.reward-overview { border-block-start: 1px solid var(--line); padding-block-start: .5rem; }
+.reward-card, .reward-level { background: var(--panel); border-color: var(--line); }
+.reward-level { background: var(--soft); }
+.reward-card progress, .reward-level progress, .reward-stack > progress { accent-color: var(--accent); }
+.badge > summary { cursor: pointer; min-height: 44px; }
+.badge > summary span { overflow-wrap: anywhere; }
+.badge-icon { width: 3rem; height: 3rem; vertical-align: middle; margin-inline-end: .4rem; overflow: visible; }
+.badge-icon path { fill: var(--badge-color); }
+.badge-icon text { fill: #fff; font: bold 31px system-ui, sans-serif; text-anchor: middle; }
+.badge[data-unlocked="false"] .badge-icon { filter: grayscale(1); }
+.badge-unlocked { display: flex; align-items: center; gap: .35rem; }
+.reward-confetti { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .reward-confetti { display: block; position: relative; pointer-events: none; }
+  .reward-confetti i {
+    position: absolute; left: var(--x); width: .32rem; height: .65rem;
+    background: var(--accent); opacity: 0; animation: reward-confetti .65s var(--delay) ease-out;
+  }
+}
+@keyframes reward-confetti {
+  from { opacity: 1; transform: translateY(-2rem) rotate(0); }
+  to { opacity: 0; transform: translateY(3rem) rotate(var(--turn)); }
+}

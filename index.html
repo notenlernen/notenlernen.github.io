@@ -22,6 +22,9 @@
         <a href="#visuelle-intervalle" data-en="Visual intervals">Visuelle Intervalle</a>
         <a href="#gehoerintervalle" data-en="Ear training">Gehörintervalle</a>
         <a href="#statistik" data-en="Statistics">Statistik</a>
+        <a href="#erfolge" data-en="Achievements">Erfolge</a>
+        <a href="#meisterschaft" data-en="Mastery">Meisterschaft</a>
+        <a href="#ziele" data-en="Goals">Ziele</a>
       </nav>
     </header>
     <main id="inhalt" class="shell" tabindex="-1">
@@ -67,6 +70,12 @@
                     </select>
                   </div>
                 </div>
+                <label id="ear-key-settings" hidden><input id="ear-keyed" type="checkbox">
+                  <span data-en="Use the selected keys">Ausgewählte Tonarten verwenden</span></label>
+                <div id="interval-filter" class="round-settings" hidden>
+                  <label><span data-en="Limit interval number">Intervallzahl eingrenzen</span><select id="interval-number"><option value="" data-en="Any">Alle</option></select></label>
+                  <label><span data-en="Limit interval quality">Intervallqualität eingrenzen</span><select id="interval-quality"><option value="" data-en="Any">Alle</option></select></label>
+                </div>
                 <fieldset id="key-settings">
                   <legend data-en="Keys">Tonarten</legend>
                   <div class="quick-keys">
@@ -111,16 +120,22 @@
             </div>
             <div id="answers" class="answers" role="group" aria-label="Antwortoptionen" data-en-aria="Answer options"></div>
             <p id="feedback" role="status" aria-atomic="true"></p>
+            <p id="reward-answer" role="status" aria-atomic="true"></p>
             <button type="button" id="next-question" class="primary" aria-describedby="feedback" hidden data-en="Next">Weiter</button>
             <button type="button" id="cancel-round" data-en="Cancel round">Runde abbrechen</button>
           </div>
           <div id="round-result" hidden>
             <h2 id="result-heading" tabindex="-1" data-en="Round results">Rundenauswertung</h2>
+            <p id="round-encouragement"></p>
             <dl id="result-values"></dl>
+            <div id="round-rewards" class="reward-stack" aria-live="polite"></div>
             <button type="button" id="new-round" class="primary" data-en="Set up a new round">Neue Runde einrichten</button>
+            <button type="button" id="retry-round" data-en="Retry missed questions" hidden>Falsche Antworten wiederholen</button>
           </div>
           <p id="round-status" role="status"></p>
         </div>
+        <aside id="reward-overview" class="reward-overview" hidden></aside>
+        <section id="reward-view" class="reward-stack" hidden></section>
         <div id="statistics" hidden>
           <label for="statistics-mode" data-en="Training mode">Trainingsmodus</label>
           <select id="statistics-mode">

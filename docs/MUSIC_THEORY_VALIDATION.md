@@ -1,0 +1,9 @@
+# Validierung der Tonarten
+
+Der frühere Notengenerator wählte in einem Teil der Aufgaben eine andere Alteration als die Tonart vorgibt. Das visuelle Intervalltraining kombinierte für jede Position alle drei einfachen Alterationen. Daher konnten einzelne Noten Auflösungszeichen oder zusätzliche Vorzeichen benötigen.
+
+Der gemeinsame Tonvorrat verbindet die Position im Notensystem mit der vom Quintenzirkel bestimmten Alteration. Die 15 Durtonarten und relativen natürlichen Molltonarten verwenden je nach Vorzeichnung die Kreuzfolge F C G D A E H bzw. die Be-Folge H E A D G C F. Der Notenvorrat deckt im Violinschlüssel C4–A5 und im Bassschlüssel E2–E4 ab, jeweils in der zugehörigen Schreibung. Note und Intervallpaar tragen genau eine Tonart. Bei einer Mehrfachauswahl werden nur Tonpaare der jeweils gewählten Tonart betrachtet. Filter dürfen auf eine andere ausgewählte Tonart wechseln, falls diese das verlangte Intervall bietet. Eine leere Kandidatenmenge führt zu einer verständlichen Meldung.
+
+Vorzeichen erscheinen in der Vorzeichnung. Einzelnoten kommen ohne Versetzungs- oder Auflösungszeichen aus. Notennamendistraktoren stammen aus derselben Tonleiter. Für Gehörtraining mit Tonart werden die gleichen diatonischen Paare in klingende MIDI-Tonhöhen übersetzt. Der Tritonus bleibt akustisch eine gemeinsame Antwort. Die Wiederholungsrunde bewahrt Tonart, Position und Vorzeichnung der ursprünglichen Aufgabe. Adaptivität bewertet nur gültig generierte Kandidaten.
+
+Die Unit-Fixtures enthalten die sieben ausgeschriebenen Tonstufen jeder der 30 Tonarten als unabhängige Referenz. Sie prüfen beide Schlüssel, die Oktavlage, die leitereigenen Lösungen und Distraktoren. Browserfälle prüfen unter anderem C-Dur und G-Dur einschließlich Fis, Vorzeichnung und sichtbarer Einzelnotenglyphen. Die bestehenden sprachspezifischen Browserfälle prüfen deutsche und englische Notennamen.

@@ -1,3 +1,5 @@
+import { parseRewardBackup } from './reward-backup.ts';
+import { migrateRewards, rewardSnapshot, rewardStore } from './reward-repository.ts';
 import { accumulateProfile, type AdaptiveProfile } from './adaptive.ts';
 import { idb, transaction } from './storage.ts';
 import { statisticsStores, summarizeAttempts, trainingModes, type Attempt } from './statistics.ts';
@@ -39,10 +41,15 @@ function rowKey(store: Store, row: unknown): string | undefined {
       if (id(row.id) && id(row.roundId) && id(row.sessionId) && time(row.timestamp) && date(row.localDate) &&
           label(row.category) && number(row.duration) && ['correct', 'wrong', 'timeout'].some(outcome => outcome === row.outcome) &&
           (row.key === undefined || label(row.key)) && (row.interval === undefined || label(row.interval)) &&
+          (row.activeMs === undefined || number(row.activeMs)) &&
+          (row.variant === undefined || label(row.variant)) &&
+          (row.intervalNumber === undefined || integer(row.intervalNumber) && row.intervalNumber >= 1 && row.intervalNumber <= 8) &&
+          (row.intervalQuality === undefined || label(row.intervalQuality)) &&
           (row.clef === undefined || row.clef === 'treble' || row.clef === 'bass')) return row.id;
       break;
     case 'roundSummaries':
-      if (id(row.id) && time(row.timestamp) && number(row.duration) && totals(row.totals)) return row.id;
+      if (id(row.id) && time(row.timestamp) && number(row.duration) && totals(row.totals) &&
+          (row.difficulty === undefined || typeof row.difficulty === 'string' && row.difficulty.length <= 512)) return row.id;
       break;
     case 'sessionAggregates':
       if (id(row.sessionId) && totals(row.totals)) return `${mode}:${row.sessionId}`;
@@ -60,8 +67,8 @@ function rowKey(store: Store, row: unknown): string | undefined {
 }
 
 const fields: Record<Store, string[]> = {
-  attempts: ['id', 'roundId', 'sessionId', 'mode', 'timestamp', 'localDate', 'category', 'key', 'clef', 'interval', 'outcome', 'duration'],
-  roundSummaries: ['id', 'mode', 'timestamp', 'duration', 'totals'],
+  attempts: ['id', 'roundId', 'sessionId', 'mode', 'timestamp', 'localDate', 'category', 'key', 'clef', 'interval', 'outcome', 'duration', 'activeMs', 'variant', 'intervalNumber', 'intervalQuality'],
+  roundSummaries: ['id', 'mode', 'timestamp', 'duration', 'totals', 'difficulty'],
   adaptiveProfiles: ['mode', 'category', 'count', 'correct'],
   resetEpochs: ['mode', 'level', 'timestamp'],
   sessionAggregates: ['mode', 'sessionId', 'totals'],
@@ -80,9 +87,10 @@ function project(store: Store, row: Row): Row {
 }
 
 export function parseBackup(value: unknown): Records {
-  if (!object(value) || value.format !== format || value.version !== 1 || !object(value.records)) {
+  if (!object(value) || value.format !== format || (value.version !== 1 && value.version !== 2) || !object(value.records)) {
     throw new Error('Nicht unterstütztes Backupformat.');
   }
+  if (value.version === 2) parseRewardBackup(value.rewards);
   const records = {} as Records;
   for (const store of statisticsStores) {
     const rows: unknown = value.records[store];
@@ -121,21 +129,30 @@ export function parseBackup(value: unknown): Records {
 }
 
 export async function exportStatistics(database: IDBDatabase) {
-  return transaction(database, statisticsStores, 'readonly', async (tx) => {
+  return transaction(database, [...statisticsStores, rewardStore, 'settings'], 'readonly', async (tx) => {
     const data = await Promise.all(statisticsStores.map(async store => {
       const rows: Row[] = await idb(tx.objectStore(store).getAll());
       return [store, rows.filter(row => rowKey(store, row) !== undefined).map(row => project(store, row))];
     }));
-    return { format, version: 1, records: Object.fromEntries(data) as Records };
+    return { format, version: 2, records: Object.fromEntries(data) as Records, rewards: await rewardSnapshot(tx) };
   });
 }
 
 export async function importStatistics(database: IDBDatabase, value: unknown): Promise<void> {
   const records = parseBackup(value);
-  await transaction(database, statisticsStores, 'readwrite', async (tx) => {
+  const rewards = object(value) && value.version === 2 ? parseRewardBackup(value.rewards) : undefined;
+  await transaction(database, [...statisticsStores, rewardStore, 'settings'], 'readwrite', async (tx) => {
+    const store = tx.objectStore(rewardStore);
+    const previous = await idb(store.get('state'));
     await Promise.all(statisticsStores.flatMap(name => {
       const store = tx.objectStore(name);
       return [idb(store.clear()), ...records[name].map(row => idb(store.add(row)))];
     }));
+    if (rewards) {
+      rewards.state.paid = { ...(previous?.paid ?? {}), ...rewards.state.paid };
+      if (previous?.paidBefore > rewards.state.paidBefore) rewards.state.paidBefore = previous.paidBefore;
+      await idb(store.put(rewards.state, 'state'));
+      await idb(tx.objectStore('settings').put(rewards.settings, 'rewards'));
+    } else if (previous === undefined) migrateRewards(tx);
   });
 }

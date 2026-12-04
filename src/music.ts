@@ -55,6 +55,15 @@ export function shuffle<T>(items: T[], random: () => number): T[] {
   return items;
 }
 
+export function diatonicPitches(key: Key, clef: Clef): Note[] {
+  const [low, high] = clef === 'treble' ? [28, 40] : [16, 30]; // C4–A5, E2–E4
+  return Array.from({ length: high - low + 1 }, (_, index) => {
+    const position = index + low;
+    const letter = letters[position % 7];
+    return { letter, octave: Math.floor(position / 7), alteration: keyAlteration(key, letter) };
+  });
+}
+
 export interface Question {
   key: Key;
   clef: Clef;
@@ -67,20 +76,13 @@ export interface Question {
 export function generateQuestion(selectedKeys: Key[], clefs: Clef[], random = Math.random): Question {
   const key = pick(selectedKeys, random);
   const clef = pick(clefs, random);
-  const [lowest, highest] = clef === 'treble' ? [28, 40] : [16, 30]; // C4–A5, E2–E4
-  const step = lowest + Math.floor(random() * (highest - lowest + 1));
-  const letter = letters[step % 7];
-  const implied = keyAlteration(key, letter);
-  const alterations: Alteration[] = [-1, 0, 1];
-  const alteration = random() < 0.25 ? pick(alterations.filter((value) => value !== implied), random) : implied;
-  const accidental = accidentalMark(alteration, implied);
-  const correct = germanName(letter, alteration);
-  const distractors = letters.filter((candidate) => candidate !== letter)
+  const note = pick(diatonicPitches(key, clef), random);
+  const correct = germanName(note.letter, note.alteration);
+  const distractors = letters.filter((candidate) => candidate !== note.letter)
     .map((candidate) => germanName(candidate, keyAlteration(key, candidate)));
-  if (alteration !== implied) distractors.push(germanName(letter, implied));
   shuffle(distractors, random);
   return {
-    key, clef, note: { letter, octave: Math.floor(step / 7), alteration }, accidental,
+    key, clef, note, accidental: '',
     correct, options: shuffle([correct, ...distractors.slice(0, 3)], random),
   };
 }

@@ -1,3 +1,6 @@
+import { mastery, masteryConfig } from './mastery.ts';
+import { emptyRewards, pruneActivity, recordMasteryAchievements, rewardAttempt, rewardRound, type Earnings } from './reward-engine.ts';
+import { rewardSnapshot, rewardStore } from './reward-repository.ts';
 import { idb, transaction } from './storage.ts';
 import type { Outcome } from './round.ts';
 
@@ -23,6 +26,10 @@ export interface Attempt {
   key?: string;
   clef?: 'treble' | 'bass';
   interval?: string;
+  activeMs?: number;
+  variant?: string;
+  intervalNumber?: number;
+  intervalQuality?: string;
   outcome: Outcome;
   duration: number;
 }
@@ -41,6 +48,7 @@ export interface RoundRecord {
   timestamp: number;
   duration: number;
   totals: Totals;
+  difficulty?: string;
 }
 
 const zero: Totals = { count: 0, correct: 0, timeout: 0, responseTime: 0, fastestCorrect: null, slowest: null };
@@ -100,45 +108,74 @@ function combine(left: Totals, right: Totals): Totals {
   };
 }
 
-export async function recordAttempt(database: IDBDatabase, attempt: Attempt): Promise<void> {
-  await transaction(database, ['attempts', 'adaptiveProfiles', ...scopes], 'readwrite', async (tx) => {
+export async function recordAttempt(database: IDBDatabase, attempt: Attempt): Promise<Earnings> {
+  return transaction(database, ['attempts', 'adaptiveProfiles', 'resetEpochs', rewardStore, 'settings', ...scopes], 'readwrite', async (tx) => {
     const attempts = tx.objectStore('attempts');
-    if (await idb(attempts.getKey(attempt.id)) !== undefined) return;
+    if (await idb(attempts.getKey(attempt.id)) !== undefined) return {};
     const session = tx.objectStore('sessionAggregates');
     const day = tx.objectStore('dayAggregates');
     const profiles = tx.objectStore('adaptiveProfiles');
-    const [priorSession, priorDay, priorProfile] = await Promise.all([
+    const [priorSession, priorDay, priorProfile, reset] = await Promise.all([
       idb(session.get([attempt.mode, attempt.sessionId])),
       idb(day.get([attempt.mode, attempt.localDate])),
       idb(profiles.get([attempt.mode, attempt.category])),
+      idb(tx.objectStore('resetEpochs').get([attempt.mode, 'lifetime'])),
     ]);
+    const { state, settings } = await rewardSnapshot(tx);
+    if (reset && attempt.timestamp <= reset.timestamp) return {};
+    const earnings = rewardAttempt(state, attempt, settings);
+    pruneActivity(state, attempt.timestamp);
     await Promise.all([
+      idb(tx.objectStore(rewardStore).put(state, 'state')),
       idb(attempts.add(attempt)),
       idb(profiles.put(advanceProfile(attempt, priorProfile && isAdaptiveProfile(priorProfile) ? priorProfile : undefined))),
       idb(session.put({ mode: attempt.mode, sessionId: attempt.sessionId, totals: addResult(priorSession?.totals ?? zero, attempt) })),
       idb(day.put({ mode: attempt.mode, localDate: attempt.localDate, totals: addResult(priorDay?.totals ?? zero, attempt) })),
     ]);
+    return earnings;
   });
 }
 
 export async function recordRound(
-  database: IDBDatabase, round: Omit<RoundRecord, 'totals'>, expectedCount: number, shareRound = false,
+  database: IDBDatabase, round: Omit<RoundRecord, 'totals'>, expectedCount: number, shareRound = false, onEarnings?: (earnings: Earnings) => void,
 ): Promise<boolean> {
-  return transaction(database, shareRound ? ['attempts', 'roundSummaries', 'publicRoundQueue'] : ['attempts', 'roundSummaries'], 'readwrite', async (tx) => {
+  const stores = ['attempts', 'roundSummaries', rewardStore, 'settings'];
+  if (shareRound) stores.push('publicRoundQueue');
+  const result = await transaction(database, stores, 'readwrite', async (tx) => {
+    const summaries = tx.objectStore('roundSummaries');
+    if (await idb(summaries.getKey(round.id)) !== undefined) return null;
     const attempts: Attempt[] = await idb(tx.objectStore('attempts').index('byRound').getAll(round.id));
-    if (attempts.length !== expectedCount) return false;
-    await idb(tx.objectStore('roundSummaries').put({ ...round, totals: summarizeAttempts(attempts) }));
+    if (!expectedCount || attempts.length !== expectedCount) return null;
+    const summary = { ...round, totals: summarizeAttempts(attempts) };
+    const { state, settings } = await rewardSnapshot(tx);
+    const earnings = rewardRound(state, summary, attempts, settings);
+    if (earnings.round && state.answers >= masteryConfig.minimum && state.mastered < 10) {
+      const history: Attempt[] = await idb(tx.objectStore('attempts').getAll());
+      const mastered = mastery(history).filter(skill => skill.score >= 90).length;
+      recordMasteryAchievements(state, mastered, round.timestamp);
+    }
+    pruneActivity(state, round.timestamp);
+    await idb(tx.objectStore(rewardStore).put(state, 'state'));
+    await idb(summaries.add(summary));
     if (shareRound) await idb(tx.objectStore('publicRoundQueue').put(true, round.id));
-    return true;
+    return earnings;
   });
+  if (result === null) return false;
+  onEarnings?.(result);
+  return true;
 }
 
 export async function resetStatistics(
   database: IDBDatabase, level: ResetLevel, filter: ModeFilter, session: string, day: string, timestamp = Date.now(),
 ): Promise<void> {
-  await transaction(database, statisticsStores, 'readwrite', async (tx) => {
+  await transaction(database, [...statisticsStores, rewardStore], 'readwrite', async (tx) => {
     if (level === 'all') {
-      await Promise.all(statisticsStores.map(name => idb(tx.objectStore(name).clear())));
+      const rewards = tx.objectStore(rewardStore);
+      const old = await idb(rewards.get('state'));
+      const state = emptyRewards(timestamp);
+      state.paid = old?.paid ?? {};
+      state.paidBefore = old?.paidBefore ?? '';
+      await Promise.all([...statisticsStores.map(name => idb(tx.objectStore(name).clear())), idb(rewards.put(state, 'state'))]);
       return;
     }
     const modes = filter === 'all' ? trainingModes : [filter];

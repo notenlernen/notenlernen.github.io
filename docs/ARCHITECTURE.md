@@ -34,3 +34,7 @@ IndexedDB-Schema 2 ergänzt Modusindizes für Versuche, Runden und adaptive Prof
 ## Implementierter Stand M6
 
 Die Sprachwahl ändert die Anzeige von Texten und Notenbezeichnungen. Musikmodell, Antwortwertung und gespeicherte Schlüssel behalten ihr bisheriges Format. Der visuelle Trainer lädt den Notensatz als eigenes Modul. Der Service Worker speichert dieses Modul mit den übrigen Offline-Dateien. Nach einem bestätigten Wechsel des Service Workers laden kontrollierte Tabs ohne aktive Runde ihre Oberfläche neu.
+
+## Diatonische Aufgaben und Belohnungen
+
+Der gemeinsame Tonvorrat liegt in `music.ts`. `reward-engine.ts` definiert XP, Level, Ziele und Abzeichen. `mastery.ts` bewertet die Versuchshistorie. Schema 5 ergänzt ein lokales Belohnungsaggregat, das in derselben Transaktion wie Versuch bzw. Runde aktualisiert wird. Die UI lädt Belohnungsansichten und Backup-Modul nach Bedarf. Siehe [Belohnungen](GAMIFICATION.md), [Meisterschaft](MASTERY_MODEL.md) und [Musiktheorie](MUSIC_THEORY_VALIDATION.md).

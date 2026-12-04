@@ -12,7 +12,7 @@ test('Schema und Indexe sind versioniert, Theme überlebt erneutes Öffnen', asy
   const database = await openDatabase();
   assert.equal(database.version, DATABASE_VERSION);
   assert.deepEqual([...database.objectStoreNames], [
-    'adaptiveProfiles', 'attempts', 'dayAggregates', 'publicRoundQueue', 'resetEpochs',
+    'adaptiveProfiles', 'attempts', 'dayAggregates', 'publicRoundQueue', 'resetEpochs', 'rewards',
     'roundSummaries', 'sessionAggregates', 'settings',
   ]);
   const attempts = database.transaction('attempts').objectStore('attempts');
