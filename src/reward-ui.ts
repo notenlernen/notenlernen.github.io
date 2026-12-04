@@ -1,4 +1,4 @@
-import { queueExercise, type Exercise } from './reward-navigation';
+import { queueExercise, rewardsChanged, type Exercise } from './reward-navigation';
 import { language, t } from './language';
 import { keys } from './music';
 import { answerLabel, clefLabel, keyLabel } from './music-labels';
@@ -20,8 +20,6 @@ let generation = 0;
 let badgeFilter = '';
 let unlockFilter = '';
 let masteryFilter = 'key';
-let currentArea = '';
-let showOverview = false;
 
 export async function rewardData(includeAttempts = false) {
   const database = await getDatabase();
@@ -391,12 +389,7 @@ function recommendedSkill(results: MasteryResult[]): MasteryResult {
     results.find(skill => skill.type === 'key' && skill.key === 'C')!;
 }
 
-export function rewardsChanged(): void {
-  void showRewardArea(currentArea, showOverview);
-}
 export async function showRewardArea(area: string, canShowOverview: boolean): Promise<void> {
-  currentArea = area;
-  showOverview = canShowOverview;
   const revision = ++generation;
   const feature = featureAreas.includes(area);
   view.hidden = !feature;
