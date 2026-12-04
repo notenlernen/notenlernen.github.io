@@ -1,3 +1,4 @@
+import { calendarDate } from './reward-engine';
 import './style.css';
 import { getDatabase, isTheme, readTheme, writeTheme } from './storage';
 import { setupPwa } from './pwa';
@@ -37,6 +38,15 @@ function refreshRewardArea(): void {
   });
 }
 document.addEventListener('rewards-changed', refreshRewardArea);
+let rewardDay = calendarDate(Date.now());
+function refreshRewardDate(): void {
+  const today = calendarDate(Date.now());
+  if (today === rewardDay) return;
+  rewardDay = today;
+  refreshRewardArea();
+}
+window.addEventListener('focus', refreshRewardDate);
+window.setInterval(refreshRewardDate, 60000);
 
 function renderArea(moveFocus: boolean): void {
   languageLink();

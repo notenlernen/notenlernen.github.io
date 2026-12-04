@@ -11,14 +11,16 @@ export const titles = [
   [36, 'Klangvirtuose', 'Sound Virtuoso'], [51, 'Maestro', 'Maestro'],
 ] as const;
 
+const levelCurve = { base: 100, exponent: 1.25 };
+
 export function levelFor(total: number) {
   let level = 1;
   let points = total;
-  let next = 100;
+  let next = levelCurve.base;
   while (points >= next) {
     points -= next;
     level++;
-    next = Math.round(100 * level ** 1.25);
+    next = Math.round(levelCurve.base * level ** levelCurve.exponent);
   }
   return { level, points, next, remaining: next - points, title: titles.filter(([threshold]) => level >= threshold).at(-1)! };
 }

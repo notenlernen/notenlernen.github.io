@@ -1,7 +1,8 @@
+import { env } from 'node:process';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IDBFactory } from 'fake-indexeddb';
-import { achievements, defaultRewardSettings, emptyRewards, goalProgress, levelFor, rewardAttempt, rewardRound, weekDates } from '../src/reward-engine.ts';
+import { achievements, defaultRewardSettings, calendarDate, emptyRewards, goalProgress, levelFor, rewardAttempt, rewardRound, weekDates } from '../src/reward-engine.ts';
 import { readRewards, resetRewards, writeRewardSettings } from '../src/reward-repository.ts';
 import { mastery } from '../src/mastery.ts';
 import { exportStatistics, importStatistics } from '../src/backup.ts';
@@ -109,4 +110,19 @@ test('Meisterschaft fordert Wiederholung, frische Genauigkeit, Varianten und dre
   assert.equal(c(fixture).score, 100);
   assert.ok(c(fixture.map((row, index) => ({ ...row, outcome: index >= 56 ? 'wrong' : 'correct' }))).score < 90);
   assert.equal(c(fixture.map(row => ({ ...row, duration: 100000 }))).score, 100);
+});
+
+
+test('Kalendertage folgen der lokalen Zeitzone vor und nach beiden Zeitumstellungen', () => {
+  const prior = env.TZ;
+  try {
+    env.TZ = 'Europe/Berlin';
+    assert.equal(calendarDate(Date.parse('2026-03-28T22:30:00Z')), '2026-03-28');
+    assert.equal(calendarDate(Date.parse('2026-03-29T22:30:00Z')), '2026-03-30');
+    assert.equal(calendarDate(Date.parse('2026-10-24T22:30:00Z')), '2026-10-25');
+    assert.equal(calendarDate(Date.parse('2026-10-25T22:30:00Z')), '2026-10-25');
+  } finally {
+    if (prior === undefined) delete env.TZ;
+    else env.TZ = prior;
+  }
 });

@@ -1,4 +1,4 @@
-import { letters, keys, germanName } from './music.ts';
+import { letters, keys, germanName, keyAlteration } from './music.ts';
 import { keyId } from './reward-engine.ts';
 import type { Attempt } from './statistics.ts';
 import type { TrainingMode } from './adaptive.ts';
@@ -20,6 +20,9 @@ export interface Skill {
 
 const clefs = ['treble', 'bass'] as const;
 const notes = letters.flatMap(letter => ([-1, 0, 1] as const).map(alteration => germanName(letter, alteration)));
+const scaleNames = new Map(keys.map(key => [
+  key.id, new Set(letters.map(letter => germanName(letter, keyAlteration(key, letter)))),
+]));
 export const skills: Skill[] = [
   ...clefs.map(clef => ({ id: clef, type: 'clef' as const, name: clef, variants: 7, mode: 'notes' as const, clef })),
   ...keys.flatMap(({ id }) => [
@@ -45,8 +48,10 @@ function dimensions(attempt: Attempt): [string, string][] {
   if (mode === 'notes') {
     const list: [string, string][] = [['note:' + category, position]];
     if (clef) list.push([clef, category]);
-    if (key) list.push([key, category]);
-    if (key && clef) list.push([key + ':' + clef, category]);
+    if (key && scaleNames.get(key)?.has(category)) {
+      list.push([key, category]);
+      if (clef) list.push([key + ':' + clef, category]);
+    }
     return list;
   }
   const list: [string, string][] = [[mode, String(intervalNumber ?? category)]];
